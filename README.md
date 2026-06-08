@@ -1,8 +1,8 @@
 # Firebase Todo App
 
-A modern Todo application built using **HTML, CSS, JavaScript, Firebase Authentication, and Cloud Firestore**.
+A modern cloud-synchronized Todo application built using HTML, CSS, JavaScript, Firebase Authentication, Firebase Firestore, and Firebase Hosting.
 
-The application allows users to create personal task lists, track completion progress, analyze productivity trends, and securely manage tasks using Firebase Authentication.
+The application allows users to securely manage tasks across multiple devices while keeping data synchronized in real time through Firestore.
 
 ---
 
@@ -10,44 +10,52 @@ The application allows users to create personal task lists, track completion pro
 
 ### Authentication
 
-* User Registration (Email & Password)
+* User Registration
 * User Login
-* Secure User Logout
-* Firebase Authentication Integration
+* Secure Logout
+* Email & Password Authentication using Firebase Auth
 
 ### Task Management
 
-* Add New Tasks
-* Mark Tasks as Complete
+* Create Tasks
+* Complete Tasks
 * Delete Tasks
-* Clear Completed Tasks
-* Filter Tasks:
+* Filter Tasks
+* Real-time Task Synchronization
 
-  * All Tasks
-  * Active Tasks
-  * Completed Tasks
-  * Forwarded Tasks
+### Cloud Synchronization
+
+* Tasks stored in Firestore
+* Real-time updates using Firestore Snapshot Listeners
+* Same account accessible across multiple devices
+* User-specific task isolation
 
 ### Productivity Tracking
 
-* Completion Progress Bar
-* Same-Day Completion Tracking
+* Completion Progress Tracking
 * Forwarded Task Detection
-* Task Statistics Dashboard
-* Completion Rate Analytics
-* Best Streak Calculation
-* Last 7 Days Activity Chart
-* 14-Day Consistency Timeline
+* Daily Activity Metrics
+* Task Completion Analytics
 
-### Cloud Storage
+### User Profiles
 
-* Tasks stored in Firebase Firestore
-* Real-time synchronization
-* User-specific task isolation
+Automatic creation of user profile documents:
+
+```text
+users/
+ └── {uid}
+```
+
+Stores:
+
+* Email
+* Theme Preference
+* Default Filter
+* Account Metadata
 
 ---
 
-## Technologies Used
+## Technology Stack
 
 ### Frontend
 
@@ -61,67 +69,202 @@ The application allows users to create personal task lists, track completion pro
 * Firebase Firestore Database
 * Firebase Hosting
 
-### UI Libraries
+### Deployment
 
-* Tabler Icons
-* Google Fonts (Lora, DM Mono)
+* Firebase Hosting
 
 ---
 
-## Project Structure
+## Project Architecture
 
 ```text
-todo-app/
-│
-├── public/
-│   └── index.html
-│
-├── firebase.json
-├── .firebaserc
-├── README.md
-│
-└── firestore.rules
+Browser
+   │
+   ▼
+Firebase Authentication
+   │
+   ▼
+Firestore Database
+   │
+   ├── users
+   │     └── uid
+   │
+   └── tasks
+         └── taskId
 ```
 
 ---
 
-## Firebase Configuration
+## Firestore Collections
 
-Create a Firebase project and enable:
+### users
 
-### Authentication
-
-Enable:
-
-```text
-Authentication
-└── Sign-in Method
-    └── Email/Password
+```json
+{
+  "uid": "USER_ID",
+  "email": "user@example.com",
+  "theme": "light",
+  "defaultFilter": "all",
+  "createdAt": "timestamp"
+}
 ```
 
-### Firestore Database
+### tasks
 
-Create a Firestore Database and configure security rules.
-
-Example development rule:
-
-```javascript
-rules_version = '2';
-
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /{document=**} {
-      allow read, write: if request.auth != null;
-    }
-  }
+```json
+{
+  "uid": "USER_ID",
+  "text": "Brush teeth",
+  "done": false,
+  "createdAt": "timestamp",
+  "updatedAt": "timestamp",
+  "createdDay": "2026-06-08",
+  "completedDay": null,
+  "forwarded": false
 }
 ```
 
 ---
 
-## Installation
+## Prerequisites
 
-### Clone Repository
+Install:
+
+### Git
+
+https://git-scm.com/downloads
+
+### Node.js
+
+https://nodejs.org
+
+Verify:
+
+```bash
+node -v
+npm -v
+```
+
+### Firebase CLI
+
+```bash
+npm install -g firebase-tools
+```
+
+Verify:
+
+```bash
+firebase --version
+```
+
+---
+
+## Firebase Setup
+
+### Create Firebase Project
+
+1. Open Firebase Console
+2. Create a new project
+3. Enable Google Analytics (optional)
+
+### Enable Authentication
+
+Firebase Console
+
+```text
+Authentication
+  └── Sign-in Method
+         └── Email/Password
+```
+
+Enable Email/Password Authentication.
+
+---
+
+### Create Firestore Database
+
+Firebase Console
+
+```text
+Firestore Database
+   └── Create Database
+```
+
+Start in Test Mode during development.
+
+---
+
+## Firestore Security Rules
+
+Replace rules with:
+
+```javascript
+rules_version = '2';
+
+service cloud.firestore {
+
+ match /databases/{database}/documents {
+
+  match /tasks/{taskId} {
+
+   allow create:
+    if request.auth != null &&
+       request.auth.uid ==
+       request.resource.data.uid;
+
+   allow read, update, delete:
+    if request.auth != null &&
+       request.auth.uid ==
+       resource.data.uid;
+  }
+
+  match /users/{userId} {
+
+   allow read, write:
+    if request.auth != null &&
+       request.auth.uid ==
+       userId;
+  }
+ }
+}
+```
+
+Publish the rules.
+
+---
+
+## Firestore Index
+
+Create the following composite index:
+
+### Collection
+
+```text
+tasks
+```
+
+### Fields
+
+```text
+uid         Ascending
+createdAt   Descending
+```
+
+### Query Scope
+
+```text
+Collection
+```
+
+Wait until the index status becomes:
+
+```text
+Enabled
+```
+
+---
+
+## Clone Repository
 
 ```bash
 git clone https://github.com/sharath6402/ToDo-app.git
@@ -129,43 +272,70 @@ git clone https://github.com/sharath6402/ToDo-app.git
 cd ToDo-app
 ```
 
-### Install Firebase CLI
+---
 
-```bash
-npm install -g firebase-tools
+## Configure Firebase
+
+Open:
+
+```text
+index.html
 ```
 
-### Login to Firebase
+Replace the Firebase configuration object with your own Firebase project credentials.
+
+Example:
+
+```javascript
+const firebaseConfig = {
+  apiKey: "...",
+  authDomain: "...",
+  projectId: "...",
+  storageBucket: "...",
+  messagingSenderId: "...",
+  appId: "..."
+};
+```
+
+---
+
+## Run Locally
+
+Open:
+
+```text
+index.html
+```
+
+or use:
+
+```bash
+npx serve .
+```
+
+---
+
+## Deploy to Firebase
+
+Login:
 
 ```bash
 firebase login
 ```
 
-### Initialize Firebase
+Initialize:
 
 ```bash
-firebase init
+firebase init hosting
 ```
 
-Select:
-
-```text
-Hosting
-Firestore
-Authentication
-```
-
----
-
-## Deployment
-
-Deploy to Firebase Hosting:
+Deploy:
 
 ```bash
 firebase deploy
 ```
 
-After deployment:
+Example:
 
 ```text
 https://your-project-id.web.app
@@ -173,62 +343,23 @@ https://your-project-id.web.app
 
 ---
 
-## Local Development
-
-Serve locally using Firebase:
-
-```bash
-firebase serve
-```
-
-or
-
-```bash
-firebase emulators:start
-```
-
----
-
-## Dashboard Metrics
-
-The application tracks:
-
-### Same-Day Completion Rate
-
-Percentage of tasks completed on the day they were created.
-
-### Forwarded Tasks
-
-Tasks completed after their creation day.
-
-### Best Streak
-
-Number of consecutive days where all tasks created on that day were completed.
-
-### Productivity Timeline
-
-14-day visual history of completed and forwarded tasks.
-
----
-
 ## Future Improvements
 
+* Dark Mode Synchronization
+* Offline Firestore Persistence
+* Progressive Web App (PWA)
+* Notifications
 * Task Categories
-* Task Priority Levels
-* Due Dates
-* Dark Mode
-* Google Sign-In
-* Task Search
-* Task Reminders
-* Mobile PWA Support
+* Task Priorities
+* AI Task Prioritization
+* Recurring Tasks
 * Calendar Integration
-* Export Tasks to CSV/PDF
 
 ---
 
 ## Author
 
-**Sharath T S**
+Sharath T S
 
 GitHub:
 https://github.com/sharath6402
@@ -237,4 +368,4 @@ https://github.com/sharath6402
 
 ## License
 
-This project is licensed under the MIT License.
+MIT License
