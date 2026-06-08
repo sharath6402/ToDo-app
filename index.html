@@ -1,0 +1,992 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tasks — Firebase Todo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface2: #f1efe9;
+      --border: rgba(0,0,0,0.10);
+      --border2: rgba(0,0,0,0.18);
+      --text: #1a1916;
+      --text-muted: #7a7872;
+      --text-hint: #b0ada6;
+      --accent: #3a6b4a;
+      --accent-light: #d4ead9;
+      --warn: #b45309;
+      --warn-light: #fef3c7;
+      --danger: #c0392b;
+      --danger-light: #fdecea;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    body {
+      font-family: 'Lora', Georgia, serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 2.5rem 1rem 4rem;
+    }
+
+    .app { width: 100%; max-width: 620px; }
+
+    /* ── Header ── */
+    .header { margin-bottom: 2rem; }
+    .header h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.5px; }
+    .header .date { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-hint); margin-top: 4px; }
+
+    /* ── Nav tabs ── */
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 1.75rem;
+      border-bottom: 0.5px solid var(--border2);
+      padding-bottom: 0;
+    }
+
+    .nav-tab {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      padding: 8px 18px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -0.5px;
+      transition: color 0.12s, border-color 0.12s;
+    }
+
+    .nav-tab.active { color: var(--text); border-bottom-color: var(--text); }
+    .nav-tab:hover { color: var(--text); }
+
+    /* ── Auth ── */
+    #auth-section {
+      background: var(--surface);
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    #auth-section h2 { font-size: 18px; font-weight: 500; margin-bottom: 1.25rem; }
+
+    .auth-tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; }
+
+    .auth-tab {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 5px 14px;
+      border: 0.5px solid var(--border);
+      border-radius: 99px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .auth-tab.active { background: var(--text); border-color: var(--text); color: #fff; }
+
+    .auth-fields { display: flex; flex-direction: column; gap: 10px; }
+
+    .auth-fields input {
+      font-family: 'Lora', serif;
+      font-size: 15px;
+      padding: 10px 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .auth-fields input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(58,107,74,0.12); }
+
+    .btn-primary {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--text);
+      color: #fff;
+      cursor: pointer;
+      transition: opacity 0.12s;
+      align-self: flex-start;
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .auth-msg { font-family: 'DM Mono', monospace; font-size: 11px; margin-top: 10px; color: var(--danger); }
+
+    /* ── User bar ── */
+    #user-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 14px;
+    }
+
+    #user-bar .user-email { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-muted); }
+
+    .btn-signout {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      transition: color 0.12s;
+    }
+
+    .btn-signout:hover { color: var(--danger); }
+
+    /* ── Progress bar ── */
+    .progress-wrap { margin-bottom: 1.75rem; }
+    .progress-bar { height: 2px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.35s ease; width: 0%; }
+    .progress-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); margin-top: 6px; display: flex; justify-content: space-between; }
+
+    /* ── Input row ── */
+    .input-row { display: flex; gap: 8px; margin-bottom: 1.25rem; }
+
+    .input-row input[type="text"] {
+      flex: 1;
+      font-family: 'Lora', serif;
+      font-size: 15px;
+      padding: 11px 14px;
+      border: 0.5px solid var(--border2);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-row input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(58,107,74,0.12); }
+
+    .btn-add {
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      padding: 11px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: opacity 0.12s;
+    }
+
+    .btn-add:hover { opacity: 0.88; }
+    .btn-add:active { transform: scale(0.98); }
+
+    /* ── Filters ── */
+    .filters { display: flex; gap: 6px; margin-bottom: 1.25rem; }
+
+    .filter-btn {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      padding: 4px 14px;
+      border: 0.5px solid var(--border);
+      border-radius: 99px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+
+    .filter-btn.active { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+    .filter-btn:hover { background: var(--surface2); }
+
+    /* ── Todo list ── */
+    .todo-list { display: flex; flex-direction: column; gap: 2px; }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s;
+      animation: slideIn 0.18s ease;
+    }
+
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+
+    .todo-item:hover { border-color: var(--border2); }
+    .todo-item.done .todo-text { text-decoration: line-through; color: var(--text-hint); }
+
+    .checkbox {
+      flex-shrink: 0;
+      width: 20px; height: 20px;
+      border: 0.5px solid var(--border2);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .todo-item.done .checkbox { background: var(--accent-light); border-color: var(--accent); }
+    .checkbox i { font-size: 12px; color: var(--accent); opacity: 0; transition: opacity 0.12s; }
+    .todo-item.done .checkbox i { opacity: 1; }
+
+    .todo-text { flex: 1; font-size: 15px; color: var(--text); line-height: 1.4; }
+
+    .todo-badges { display: flex; gap: 5px; align-items: center; }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+    }
+
+    .badge-forwarded { background: var(--warn-light); color: var(--warn); }
+    .badge-today     { background: var(--accent-light); color: var(--accent); }
+
+    .todo-meta { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-hint); white-space: nowrap; }
+
+    .btn-delete {
+      background: none; border: none; cursor: pointer;
+      color: var(--text-hint); opacity: 0;
+      transition: opacity 0.12s, color 0.12s;
+      padding: 2px; display: flex; align-items: center;
+    }
+
+    .btn-delete i { font-size: 15px; }
+    .todo-item:hover .btn-delete { opacity: 1; }
+    .btn-delete:hover { color: var(--danger); }
+
+    .footer {
+      margin-top: 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      color: var(--text-hint);
+      padding-top: 1rem;
+      border-top: 0.5px solid var(--border);
+    }
+
+    .btn-clear { background: none; border: none; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); cursor: pointer; transition: color 0.12s; }
+    .btn-clear:hover { color: var(--danger); }
+
+    .empty-state { text-align: center; padding: 3rem 0; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-hint); }
+
+    .spinner { display: flex; justify-content: center; padding: 2rem; }
+    .spinner::after { content: ''; width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Dashboard ── */
+    .dash-section { display: none; }
+    .dash-section.active { display: block; }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 1.75rem;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1rem 1.1rem;
+    }
+
+    .stat-label { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text-hint); margin-bottom: 6px; }
+    .stat-value { font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
+    .stat-sub   { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text-hint); margin-top: 4px; }
+
+    .stat-card.accent { border-color: var(--accent); }
+    .stat-card.accent .stat-value { color: var(--accent); }
+    .stat-card.warn   { border-color: var(--warn); }
+    .stat-card.warn .stat-value   { color: var(--warn); }
+
+    /* ── 7-day bar chart ── */
+    .chart-wrap {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.25rem 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .chart-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .chart-legend { display: flex; gap: 12px; }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+    .legend-dot.green { background: var(--accent); }
+    .legend-dot.amber { background: var(--warn); }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 120px;
+    }
+
+    .bar-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .bar-stack {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      border-radius: 3px 3px 0 0;
+      overflow: hidden;
+      min-height: 2px;
+      transition: height 0.4s ease;
+    }
+
+    .bar-seg-done      { background: var(--accent); }
+    .bar-seg-forwarded { background: var(--warn); }
+
+    .bar-day {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-hint);
+      text-align: center;
+    }
+
+    .bar-day.today { color: var(--text); font-weight: 500; }
+
+    /* ── Consistency timeline ── */
+    .timeline-wrap {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+    }
+
+    .timeline-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 1.1rem;
+    }
+
+    .timeline-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .timeline-row:last-child { border-bottom: none; }
+
+    .tl-day {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      min-width: 36px;
+    }
+
+    .tl-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 99px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .tl-bar-done {
+      position: absolute;
+      left: 0; top: 0; height: 100%;
+      background: var(--accent);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+    }
+
+    .tl-bar-fwd {
+      position: absolute;
+      top: 0; height: 100%;
+      background: var(--warn);
+      border-radius: 99px;
+      transition: width 0.4s ease, left 0.4s ease;
+    }
+
+    .tl-nums {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      color: var(--text-hint);
+      min-width: 60px;
+      text-align: right;
+    }
+
+    .tl-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      min-width: 52px;
+      text-align: center;
+    }
+
+    .tl-badge.great  { background: var(--accent-light); color: var(--accent); }
+    .tl-badge.ok     { background: var(--warn-light);   color: var(--warn); }
+    .tl-badge.miss   { background: #fdecea; color: var(--danger); }
+    .tl-badge.none   { background: var(--surface2); color: var(--text-hint); }
+
+    .dash-empty { text-align: center; padding: 3rem 0; font-family: 'DM Mono', monospace; font-size: 12px; color: var(--text-hint); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>My Tasks</h1>
+    <p class="date" id="date-label"></p>
+  </div>
+
+  <!-- Auth -->
+  <div id="auth-section">
+    <h2 id="auth-title">Sign in</h2>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign in</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+    <div class="auth-fields">
+      <input type="email" id="auth-email" placeholder="Email address" />
+      <input type="password" id="auth-password" placeholder="Password" />
+      <input type="password" id="auth-password2" placeholder="Confirm password" class="hidden" />
+      <button class="btn-primary" id="auth-btn" onclick="handleAuth()">Sign in</button>
+    </div>
+    <p class="auth-msg" id="auth-msg"></p>
+  </div>
+
+  <!-- Signed-in user bar -->
+  <div id="user-bar">
+    <span class="user-email" id="user-email-display"></span>
+    <button class="btn-signout" onclick="signOutUser()"><i class="ti ti-logout"></i> Sign out</button>
+  </div>
+
+  <!-- Signed-in content -->
+  <div id="signed-in-ui" class="hidden">
+
+    <!-- Nav tabs -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showTab('tasks', this)"><i class="ti ti-checkbox"></i> Tasks</button>
+      <button class="nav-tab" onclick="showTab('dashboard', this)"><i class="ti ti-chart-bar"></i> Dashboard</button>
+    </div>
+
+    <!-- ── TASKS PANEL ── -->
+    <div id="panel-tasks">
+      <div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <div class="progress-label">
+          <span id="done-count">0 done</span>
+          <span id="pct-label">0%</span>
+        </div>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="new-task" placeholder="Add a new task…" maxlength="200" />
+        <button class="btn-add" onclick="addTask()">
+          <i class="ti ti-plus" aria-hidden="true"></i> Add
+        </button>
+      </div>
+
+      <div class="filters">
+        <button class="filter-btn active" data-f="all"      onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn"        data-f="active"   onclick="setFilter('active',this)">Active</button>
+        <button class="filter-btn"        data-f="done"     onclick="setFilter('done',this)">Done</button>
+        <button class="filter-btn"        data-f="forwarded" onclick="setFilter('forwarded',this)">Forwarded</button>
+      </div>
+
+      <div class="todo-list" id="todo-list"><div class="spinner"></div></div>
+
+      <div class="footer">
+        <span id="count-label">0 tasks left</span>
+        <button class="btn-clear" onclick="clearCompleted()">Clear completed</button>
+      </div>
+    </div>
+
+    <!-- ── DASHBOARD PANEL ── -->
+    <div id="panel-dashboard" class="hidden">
+
+      <!-- Stat cards -->
+      <div class="stat-grid" id="stat-grid">
+        <div class="stat-card accent">
+          <div class="stat-label">Same-day rate</div>
+          <div class="stat-value" id="stat-rate">—</div>
+          <div class="stat-sub">tasks done on creation day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total done</div>
+          <div class="stat-value" id="stat-done">—</div>
+          <div class="stat-sub">all time</div>
+        </div>
+        <div class="stat-card warn">
+          <div class="stat-label">Forwarded</div>
+          <div class="stat-value" id="stat-fwd">—</div>
+          <div class="stat-sub">carried to next day</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Best streak</div>
+          <div class="stat-value" id="stat-streak">—</div>
+          <div class="stat-sub">days all tasks cleared</div>
+        </div>
+      </div>
+
+      <!-- Bar chart -->
+      <div class="chart-wrap">
+        <div class="chart-title">
+          <span>Last 7 days</span>
+          <div class="chart-legend">
+            <span><span class="legend-dot green"></span>cleared same day</span>
+            <span><span class="legend-dot amber"></span>forwarded</span>
+          </div>
+        </div>
+        <div class="bar-chart" id="bar-chart"></div>
+      </div>
+
+      <!-- Timeline -->
+      <div class="timeline-wrap">
+        <div class="timeline-title">Daily breakdown — last 14 days</div>
+        <div id="timeline-rows"></div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<script type="module">
+  import { initializeApp }    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAnalytics }     from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+  import {
+    getAuth, createUserWithEmailAndPassword,
+    signInWithEmailAndPassword, signOut, onAuthStateChanged
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore, collection, addDoc, updateDoc, deleteDoc,
+    doc, query, where, orderBy, onSnapshot, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey:            "AIzaSyC3Ir8yEdSgOnLA6Ui0AvPdW8pBhCIROwM",
+    authDomain:        "todo-8107c.firebaseapp.com",
+    projectId:         "todo-8107c",
+    storageBucket:     "todo-8107c.firebasestorage.app",
+    messagingSenderId: "519683254819",
+    appId:             "1:519683254819:web:26ffee53b2fdd993ab9f96",
+    measurementId:     "G-V86NH8RH2B"
+  };
+
+  const app  = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+  const auth = getAuth(app);
+  const db   = getFirestore(app);
+
+  let currentUser = null;
+  let tasks       = [];
+  let filter      = 'all';
+  let unsubscribe = null;
+
+  // ── Date helpers ──
+  const DAY_NAMES  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const LONG_DAYS  = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS     = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const now        = new Date();
+
+  function dateKey(d) {
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function tsToDate(ts) {
+    if (!ts) return null;
+    return ts.toDate ? ts.toDate() : new Date(ts);
+  }
+
+  document.getElementById('date-label').textContent =
+    `${LONG_DAYS[now.getDay()]}, ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+
+  // ── Tab navigation ──
+  window.showTab = (tab, btn) => {
+    document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-tasks').classList.toggle('hidden', tab !== 'tasks');
+    document.getElementById('panel-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+    if (tab === 'dashboard') renderDashboard();
+  };
+
+  // ── Auth tab ──
+  window.switchTab = (tab) => {
+    const isLogin = tab === 'login';
+    document.querySelectorAll('.auth-tab').forEach((b,i) => b.classList.toggle('active', i === (isLogin?0:1)));
+    document.getElementById('auth-title').textContent = isLogin ? 'Sign in' : 'Create account';
+    document.getElementById('auth-btn').textContent   = isLogin ? 'Sign in' : 'Register';
+    document.getElementById('auth-password2').classList.toggle('hidden', isLogin);
+    document.getElementById('auth-msg').textContent   = '';
+    document.getElementById('auth-btn').dataset.mode  = tab;
+  };
+
+  document.getElementById('auth-btn').dataset.mode = 'login';
+
+  window.handleAuth = async () => {
+    const email = document.getElementById('auth-email').value.trim();
+    const pw    = document.getElementById('auth-password').value;
+    const pw2   = document.getElementById('auth-password2').value;
+    const mode  = document.getElementById('auth-btn').dataset.mode;
+    const msg   = document.getElementById('auth-msg');
+    const btn   = document.getElementById('auth-btn');
+    msg.textContent = '';
+    if (!email || !pw) { msg.textContent = 'Please fill in all fields.'; return; }
+    if (mode === 'register') {
+      if (pw !== pw2)    { msg.textContent = 'Passwords do not match.'; return; }
+      if (pw.length < 6) { msg.textContent = 'Password must be at least 6 characters.'; return; }
+    }
+    btn.disabled = true;
+    try {
+      if (mode === 'login') await signInWithEmailAndPassword(auth, email, pw);
+      else await createUserWithEmailAndPassword(auth, email, pw);
+    } catch(e) {
+      msg.textContent = friendlyError(e.code);
+      btn.disabled = false;
+    }
+  };
+
+  window.signOutUser = async () => {
+    if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    tasks = [];
+    await signOut(auth);
+  };
+
+  onAuthStateChanged(auth, (user) => {
+    currentUser = user;
+    document.getElementById('auth-section').classList.toggle('hidden', !!user);
+    document.getElementById('user-bar').style.display = user ? 'flex' : 'none';
+    document.getElementById('signed-in-ui').classList.toggle('hidden', !user);
+    document.getElementById('auth-btn').disabled = false;
+    if (user) {
+      document.getElementById('user-email-display').textContent = user.email;
+      listenTasks();
+    } else {
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      tasks = [];
+      renderTasks();
+    }
+  });
+
+  // ── Firestore listener ──
+  function listenTasks() {
+    if (unsubscribe) unsubscribe();
+    const q = query(
+      collection(db, 'tasks'),
+      where('uid', '==', currentUser.uid),
+      orderBy('createdAt', 'desc')
+    );
+    unsubscribe = onSnapshot(q, (snap) => {
+      tasks = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      renderTasks();
+      // auto-refresh dashboard if visible
+      if (!document.getElementById('panel-dashboard').classList.contains('hidden')) renderDashboard();
+    });
+  }
+
+  // ── Add task ──
+  window.addTask = async () => {
+    const inp  = document.getElementById('new-task');
+    const text = inp.value.trim();
+    if (!text || !currentUser) return;
+    inp.value = '';
+    const todayKey = dateKey(new Date());
+    await addDoc(collection(db, 'tasks'), {
+      uid:         currentUser.uid,
+      text,
+      done:        false,
+      createdAt:   serverTimestamp(),
+      createdDay:  todayKey,   // day task was created
+      completedDay: null,      // day it was marked done
+      forwarded:   false       // true if done on a different day than created
+    });
+  };
+
+  // ── Toggle done — records completion day & forwarded flag ──
+  window.toggleTask = async (id, current) => {
+    const task   = tasks.find(t => t.id === id);
+    if (!task) return;
+    const nowDone = !current;
+    const todayKey = dateKey(new Date());
+
+    const update = { done: nowDone };
+    if (nowDone) {
+      update.completedDay = todayKey;
+      update.forwarded    = task.createdDay && task.createdDay !== todayKey;
+    } else {
+      update.completedDay = null;
+      update.forwarded    = false;
+    }
+    await updateDoc(doc(db, 'tasks', id), update);
+  };
+
+  window.deleteTask = async (id) => {
+    await deleteDoc(doc(db, 'tasks', id));
+  };
+
+  window.clearCompleted = async () => {
+    const done = tasks.filter(t => t.done);
+    await Promise.all(done.map(t => deleteDoc(doc(db, 'tasks', t.id))));
+  };
+
+  window.setFilter = (f, btn) => {
+    filter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTasks();
+  };
+
+  // ── Render tasks ──
+  function renderTasks() {
+    const list = document.getElementById('todo-list');
+    const visible = tasks.filter(t => {
+      if (filter === 'all')       return true;
+      if (filter === 'done')      return t.done;
+      if (filter === 'active')    return !t.done;
+      if (filter === 'forwarded') return t.forwarded;
+      return true;
+    });
+
+    if (!visible.length) {
+      list.innerHTML = `<div class="empty-state">${tasks.length ? 'Nothing to show here.' : 'No tasks yet — add one above.'}</div>`;
+    } else {
+      list.innerHTML = visible.map(t => {
+        const fwdBadge  = t.forwarded  ? `<span class="badge badge-forwarded">forwarded</span>` : '';
+        const sameBadge = (t.done && !t.forwarded && t.completedDay) ? `<span class="badge badge-today">same day</span>` : '';
+        return `
+        <div class="todo-item${t.done ? ' done' : ''}" id="item-${t.id}">
+          <div class="checkbox" onclick="toggleTask('${t.id}', ${t.done})" role="checkbox" aria-checked="${t.done}" tabindex="0" aria-label="Toggle complete">
+            <i class="ti ti-check" aria-hidden="true"></i>
+          </div>
+          <span class="todo-text">${escHtml(t.text)}</span>
+          <div class="todo-badges">${sameBadge}${fwdBadge}</div>
+          <span class="todo-meta">${fmtTime(t.createdAt)}</span>
+          <button class="btn-delete" onclick="deleteTask('${t.id}')" aria-label="Delete task">
+            <i class="ti ti-trash" aria-hidden="true"></i>
+          </button>
+        </div>`;
+      }).join('');
+    }
+
+    const total  = tasks.length;
+    const done   = tasks.filter(t => t.done).length;
+    const active = total - done;
+    const pct    = total ? Math.round(done / total * 100) : 0;
+
+    document.getElementById('progress').style.width    = pct + '%';
+    document.getElementById('done-count').textContent  = done + ' done';
+    document.getElementById('pct-label').textContent   = pct + '%';
+    document.getElementById('count-label').textContent = active + ' task' + (active === 1 ? '' : 's') + ' left';
+  }
+
+  // ── Dashboard ──
+  function renderDashboard() {
+    const doneTasks = tasks.filter(t => t.done && t.completedDay);
+    const totalDone = doneTasks.length;
+    const sameDayDone = doneTasks.filter(t => !t.forwarded).length;
+    const forwarded   = doneTasks.filter(t => t.forwarded).length;
+    const rate = totalDone ? Math.round(sameDayDone / totalDone * 100) : 0;
+
+    // Streak: count consecutive days (going back from today) where ALL tasks created that day were completed same-day
+    const streak = calcStreak();
+
+    document.getElementById('stat-rate').textContent   = totalDone ? rate + '%' : '—';
+    document.getElementById('stat-done').textContent   = totalDone;
+    document.getElementById('stat-fwd').textContent    = forwarded;
+    document.getElementById('stat-streak').textContent = streak > 0 ? streak + (streak === 1 ? ' day' : ' days') : '—';
+
+    renderBarChart();
+    renderTimeline();
+  }
+
+  function getDayData(dayKey) {
+    const created   = tasks.filter(t => t.createdDay === dayKey);
+    const doneToday = tasks.filter(t => t.done && t.completedDay === dayKey);
+    const sameDayDone = doneToday.filter(t => !t.forwarded).length;
+    const fwdDone     = doneToday.filter(t => t.forwarded).length;
+    // "forwarded from this day" = tasks created today but completed on a different day
+    const carriedFwd  = created.filter(t => t.done && t.forwarded).length;
+    const pending     = created.filter(t => !t.done).length;
+    return { created: created.length, doneToday: doneToday.length, sameDayDone, fwdDone, carriedFwd, pending };
+  }
+
+  function calcStreak() {
+    let streak = 0;
+    const d = new Date();
+    for (let i = 0; i < 30; i++) {
+      const key  = dateKey(d);
+      const data = getDayData(key);
+      if (data.created === 0) { d.setDate(d.getDate()-1); continue; } // skip empty days
+      // Full streak day: all created tasks were completed same day
+      if (data.created > 0 && data.carriedFwd === 0 && data.pending === 0) {
+        streak++;
+      } else {
+        break;
+      }
+      d.setDate(d.getDate()-1);
+    }
+    return streak;
+  }
+
+  function renderBarChart() {
+    const container = document.getElementById('bar-chart');
+    const days7 = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      days7.push({ key: dateKey(d), label: DAY_NAMES[d.getDay()], isToday: i === 0 });
+    }
+
+    const maxVal = Math.max(1, ...days7.map(d => {
+      const data = getDayData(d.key);
+      return data.sameDayDone + data.carriedFwd;
+    }));
+
+    container.innerHTML = days7.map(({ key, label, isToday }) => {
+      const data   = getDayData(key);
+      const done   = data.sameDayDone;
+      const fwd    = data.carriedFwd;
+      const total  = done + fwd;
+      const hPct   = Math.round((total / maxVal) * 100);
+      const donePct = total ? Math.round((done / total) * 100) : 0;
+      const fwdPct  = 100 - donePct;
+      const stackH  = Math.max(total > 0 ? 4 : 0, Math.round(hPct * 1.1));
+
+      return `
+      <div class="bar-col" title="${label}: ${done} cleared, ${fwd} forwarded">
+        <div class="bar-stack" style="height:${stackH}px">
+          ${total > 0 ? `
+            <div class="bar-seg-forwarded" style="height:${fwdPct}%"></div>
+            <div class="bar-seg-done"      style="height:${donePct}%"></div>
+          ` : '<div style="height:100%;background:var(--surface2)"></div>'}
+        </div>
+        <div class="bar-day${isToday ? ' today' : ''}">${label}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderTimeline() {
+    const container = document.getElementById('timeline-rows');
+    const rows = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      rows.push({ key: dateKey(d), label: i === 0 ? 'Today' : i === 1 ? 'Yest.' : DAY_NAMES[d.getDay()] + ' ' + d.getDate(), isToday: i === 0 });
+    }
+
+    const maxTotal = Math.max(1, ...rows.map(r => {
+      const data = getDayData(r.key);
+      return data.sameDayDone + data.carriedFwd;
+    }));
+
+    if (rows.every(r => getDayData(r.key).created === 0)) {
+      container.innerHTML = '<div class="dash-empty">No task history yet.<br>Complete some tasks to see your consistency.</div>';
+      return;
+    }
+
+    container.innerHTML = rows.map(({ key, label, isToday }) => {
+      const data   = getDayData(key);
+      const done   = data.sameDayDone;
+      const fwd    = data.carriedFwd;
+      const total  = done + fwd;
+      const donePct = total ? Math.round(done / total * 100) : 0;
+      const fwdPct  = total ? Math.round(fwd / total * 100)  : 0;
+      const barDone = Math.round((done / maxTotal) * 100);
+      const barFwd  = Math.round((fwd  / maxTotal) * 100);
+
+      let badge, badgeClass;
+      if (data.created === 0) { badge = 'no tasks'; badgeClass = 'none'; }
+      else if (fwd === 0 && done > 0) { badge = '100% clear'; badgeClass = 'great'; }
+      else if (donePct >= 50) { badge = donePct + '% clear'; badgeClass = 'ok'; }
+      else if (done === 0 && total > 0) { badge = 'all fwd'; badgeClass = 'miss'; }
+      else { badge = donePct + '% clear'; badgeClass = 'miss'; }
+
+      return `
+      <div class="timeline-row">
+        <div class="tl-day" style="${isToday ? 'color:var(--text);font-weight:500' : ''}">${label}</div>
+        <div class="tl-bar-bg">
+          <div class="tl-bar-done" style="width:${barDone}%"></div>
+          <div class="tl-bar-fwd"  style="left:${barDone}%; width:${barFwd}%"></div>
+        </div>
+        <div class="tl-nums">${done > 0 || fwd > 0 ? done + '✓ ' + fwd + '→' : '—'}</div>
+        <div class="tl-badge ${badgeClass}">${badge}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── Helpers ──
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = ts.toDate ? ts.toDate() : new Date(ts);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function friendlyError(code) {
+    const map = {
+      'auth/user-not-found':       'No account found with that email.',
+      'auth/wrong-password':       'Incorrect password.',
+      'auth/email-already-in-use': 'That email is already registered.',
+      'auth/invalid-email':        'Please enter a valid email.',
+      'auth/too-many-requests':    'Too many attempts. Try again later.',
+      'auth/invalid-credential':   'Invalid email or password.',
+    };
+    return map[code] || 'Something went wrong. Please try again.';
+  }
+
+  document.getElementById('new-task').addEventListener('keydown', e => { if (e.key === 'Enter') window.addTask(); });
+  ['auth-email','auth-password','auth-password2'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') window.handleAuth(); });
+  });
+</script>
+</body>
+</html>
