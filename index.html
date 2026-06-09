@@ -8,7 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
-
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#3a6b4a">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -607,18 +608,33 @@
     signInWithEmailAndPassword, signOut, onAuthStateChanged
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
   import {
-    getFirestore, collection, addDoc, updateDoc, deleteDoc,
-    doc, query, where, orderBy, onSnapshot, serverTimestamp
-  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  getFirestore,
+  collection,
+  addDoc,
+  updateDoc,
+  deleteDoc,
+  doc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+  getDoc,
+  setDoc
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  // import {
+  //   getFirestore, collection, addDoc, updateDoc, deleteDoc,
+  //   doc, query, where, orderBy, onSnapshot, serverTimestamp
+  // } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
   const firebaseConfig = {
-    apiKey:            "-------place urs",
-    authDomain:        "-------place urs",
-    projectId:         "-------place urs",
-    storageBucket:     "-------place urs",
-    messagingSenderId: "-------place urs",
-    appId:             "-------place urs",
-    measurementId:     "-------place urs"
+    apiKey:            "AIzaSyC3Ir8yEdSgOnLA6Ui0AvPdW8pBhCIROwM",
+    authDomain:        "todo-8107c.firebaseapp.com",
+    projectId:         "todo-8107c",
+    storageBucket:     "todo-8107c.firebasestorage.app",
+    messagingSenderId: "519683254819",
+    appId:             "1:519683254819:web:26ffee53b2fdd993ab9f96",
+    measurementId:     "G-V86NH8RH2B"
   };
 
   const app  = initializeApp(firebaseConfig);
@@ -630,6 +646,37 @@
   let tasks       = [];
   let filter      = 'all';
   let unsubscribe = null;
+
+  async function ensureUserProfile(user){
+
+    const userRef = doc(
+        db,
+        "users",
+        user.uid
+    );
+
+    const snap =
+        await getDoc(userRef);
+
+    if(!snap.exists()){
+
+        await setDoc(userRef,{
+            uid:user.uid,
+            email:user.email,
+
+            theme:"light",
+
+            defaultFilter:"all",
+
+            createdAt:
+                serverTimestamp()
+        });
+
+        console.log(
+            "User profile created"
+        );
+    }
+}
 
   // ── Date helpers ──
   const DAY_NAMES  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -700,7 +747,7 @@
     await signOut(auth);
   };
 
-  onAuthStateChanged(auth, (user) => {
+  onAuthStateChanged(auth, async (user) => {
     currentUser = user;
     document.getElementById('auth-section').classList.toggle('hidden', !!user);
     document.getElementById('user-bar').style.display = user ? 'flex' : 'none';
@@ -708,6 +755,7 @@
     document.getElementById('auth-btn').disabled = false;
     if (user) {
       document.getElementById('user-email-display').textContent = user.email;
+      await ensureUserProfile(user);
       listenTasks();
     } else {
       if (unsubscribe) { unsubscribe(); unsubscribe = null; }
@@ -739,17 +787,30 @@
     if (!text || !currentUser) return;
     inp.value = '';
     const todayKey = dateKey(new Date());
-    await addDoc(collection(db, 'tasks'), {
-      uid:         currentUser.uid,
-      text,
-      done:        false,
-      createdAt:   serverTimestamp(),
-      createdDay:  todayKey,   // day task was created
-      completedDay: null,      // day it was marked done
-      forwarded:   false       // true if done on a different day than created
-    });
+    // await addDoc(collection(db, 'tasks'), {
+    //   uid:         currentUser.uid,
+    //   text,
+    //   done:        false,
+    //   createdAt:   serverTimestamp(),
+    //   createdDay:  todayKey,   // day task was created
+    //   completedDay: null,      // day it was marked done
+    //   forwarded:   false       // true if done on a different day than created
+    // });
+     await addDoc(
+      collection(db,'tasks'),
+      {
+        uid:currentUser.uid,
+        text,
+        done:false,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        createdDay: todayKey,
+        completedDay: null,
+        forwarded:false
+      }
+      );
   };
-
+ 
   // ── Toggle done — records completion day & forwarded flag ──
   window.toggleTask = async (id, current) => {
     const task   = tasks.find(t => t.id === id);
@@ -757,7 +818,7 @@
     const nowDone = !current;
     const todayKey = dateKey(new Date());
 
-    const update = { done: nowDone };
+    const update = { done: nowDone ,updatedAt:serverTimestamp() };
     if (nowDone) {
       update.completedDay = todayKey;
       update.forwarded    = task.createdDay && task.createdDay !== todayKey;
@@ -987,6 +1048,20 @@
   ['auth-email','auth-password','auth-password2'].forEach(id => {
     document.getElementById(id).addEventListener('keydown', e => { if (e.key === 'Enter') window.handleAuth(); });
   });
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => {
+
+          console.log(
+            "Service Worker Registered"
+          );
+
+      });
+}
 </script>
 </body>
 </html>
